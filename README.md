@@ -288,3 +288,11 @@ The application has already some predefined users:
 - **Staff**
   - username: `staff`
   - password: `staff`
+
+
+# Contributors
+Project made by:
+- Gabriele Mondino
+- Elena Lubrano
+- Stefano Gaspardone
+- Lorenzo Pelosi
