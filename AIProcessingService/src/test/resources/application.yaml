@@ -1,0 +1,93 @@
+server:
+  port: 0
+
+spring:
+  application:
+    name: ai-processing-service-test
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ai_service_db
+    username: ai_user
+    password: ai_pass
+
+  ai:
+    openai:
+      api-key: test-api-key
+      base-url: http://localhost:${mockserver.port:8888}
+      chat:
+        options:
+          model: test-model
+          temperature: 0.3
+          max-tokens: 2000
+      embedding:
+        enabled: false
+
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        enabled: false
+      embedding:
+        options:
+          model: nomic-embed-text
+
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        dimensions: 768
+        table-name: file_version_embeddings
+
+  kafka:
+    bootstrap-servers: ${spring.embedded.kafka.brokers:localhost:9092}
+    consumer:
+      group-id: ai-processing-group-test
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+        spring.json.value.default.type: com.aiprocessingservice.dtos.FileUploadedEventDTO
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:9090/realms/test
+          jwk-set-uri: http://localhost:9090/realms/test/protocol/openid-connect/certs
+      client:
+        registration:
+          ai-client-config:
+            client-id: test-client
+            client-secret: test-secret
+            authorization-grant-type: client_credentials
+            scope: openid
+        provider:
+          ai-client-config:
+            token-uri: http://localhost:9090/realms/test/protocol/openid-connect/token
+
+# FileService configuration
+fileservice:
+  base-url: http://localhost:${mockserver.port:8888}
+
+# AI Processing retry configuration
+ai-processing:
+  retry:
+    max-attempts: 3
+    initial-delay-ms: 100
+    max-delay-ms: 500
+    multiplier: 2.0
+
+logging:
+  level:
+    com.aiprocessingservice: DEBUG
+    org.springframework.kafka: DEBUG
+
+langfuse:
+  public-key: test-public-key
+  secret-key: test-secret-key
+  base-url: http://localhost:${mockserver.port:8888}
+
+ai-governance:
+  avg-1k-tokens-cost: 0.002

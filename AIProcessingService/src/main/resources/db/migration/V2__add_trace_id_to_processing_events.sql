@@ -1,0 +1,1 @@
+ALTER TABLE processing_events ADD COLUMN trace_id VARCHAR(255);

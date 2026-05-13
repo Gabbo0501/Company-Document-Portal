@@ -1,0 +1,25 @@
+spring:
+  security:
+    oauth2:
+      client:
+        provider:
+          keycloak:
+            authorization-uri: http://localhost/test/oauth2/authorize
+            token-uri: http://localhost/test/oauth2/token
+            jwk-set-uri: http://localhost/test/oauth2/certs
+            user-info-uri: http://localhost/test/oauth2/userinfo
+            user-name-attribute: sub
+        registration:
+          gateway-client:
+            provider: keycloak
+            client-id: gateway-client
+            client-secret: test-secret
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope:
+              - openid
+              - profile
+
+app:
+  auth:
+    issuer-uri: http://localhost/test/realms/file-management

@@ -1,0 +1,191 @@
+spring:
+  config:
+    import: optional:file:.env[.properties]
+  application:
+    name: ApiGateway
+  security:
+    oauth2:
+      client:
+        provider:
+          keycloak:
+            issuer-uri: http://localhost:9090/realms/file-management
+        registration:
+          gateway-client:
+            provider: keycloak
+            client-id: gateway-client
+            client-secret: ${GATEWAY_CLIENT_SECRET}
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope:
+              - openid
+              - profile
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+            - id: files
+              uri: http://localhost:8081
+              predicates:
+                - Path=/api/files/**
+              filters:
+                - TokenRelay
+
+            - id: users
+              uri: http://localhost:8082
+              predicates:
+                - Path=/api/users/**
+              filters:
+                - TokenRelay
+
+            - id: monitoring
+              uri: http://localhost:8083
+              predicates:
+                - Path=/api/monitoring/**
+              filters:
+                - TokenRelay
+
+            - id: admin-monitoring
+              uri: http://localhost:8083
+              predicates:
+                - Path=/api/admin/monitoring/**
+              filters:
+                - TokenRelay
+
+            - id: ai-insights
+              uri: http://localhost:8083
+              predicates:
+                - Path=/api/ai-insights/**
+              filters:
+                - TokenRelay
+
+            - id: admin-ai-insights
+              uri: http://localhost:8083
+              predicates:
+                - Path=/api/admin/ai-insights/**
+              filters:
+                - TokenRelay
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+      base-path: /api/gateway/actuator
+  endpoint:
+    health:
+      show-details: always
+  info:
+    env:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 50ms, 100ms, 200ms, 500ms, 1s, 2s, 5s
+  tracing:
+    sampling:
+      probability: 1.0 # 1.0 significa che tracciamo il 100% delle richieste
+  otlp:
+    tracing:
+      endpoint: "http://localhost:4318/v1/traces"
+
+info:
+  app:
+    version: 1.0.0
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    url: /v3/api-docs
+
+system:
+  health:
+    refresh-interval: 10s
+    stale-after: 30s
+    components:
+      - name: api-gateway
+        type: SERVICE
+        critical: true
+        check:
+          mode: HTTP
+          url: http://localhost:8080/api/gateway/actuator/health
+          timeout: 1500ms
+      - name: file-service
+        type: SERVICE
+        critical: true
+        check:
+          mode: HTTP
+          url: http://localhost:8081/api/files/actuator/health
+          timeout: 1500ms
+      - name: user-detail-service
+        type: SERVICE
+        critical: true
+        check:
+          mode: HTTP
+          url: http://localhost:8082/api/users/actuator/health
+          timeout: 1500ms
+      - name: ai-processing-service
+        type: SERVICE
+        critical: true
+        check:
+          mode: HTTP
+          url: http://localhost:8083/api/monitoring/actuator/health
+          timeout: 1500ms
+      - name: postgres
+        type: DEPENDENCY
+        critical: true
+        check:
+          mode: TCP
+          host: localhost
+          port: 5432
+          timeout: 1500ms
+      - name: kafka
+        type: DEPENDENCY
+        critical: true
+        check:
+          mode: TCP
+          host: localhost
+          port: 9092
+          timeout: 1500ms
+      - name: minio
+        type: DEPENDENCY
+        critical: false
+        check:
+          mode: TCP
+          host: localhost
+          port: 9000
+          timeout: 1500ms
+      - name: langfuse
+        type: DEPENDENCY
+        critical: false
+        check:
+          mode: HTTP
+          url: http://localhost:3000/api/public/health
+          timeout: 1500ms
+      - name: jaeger
+        type: DEPENDENCY
+        critical: false
+        check:
+          mode: HTTP
+          url: http://localhost:16686
+          timeout: 1500ms
+      - name: loki
+        type: DEPENDENCY
+        critical: false
+        check:
+          mode: HTTP
+          url: http://localhost:3100/ready
+          timeout: 1500ms
+      - name: prometheus
+        type: DEPENDENCY
+        critical: false
+        check:
+          mode: HTTP
+          url: http://localhost:9091/-/ready
+          timeout: 1500ms

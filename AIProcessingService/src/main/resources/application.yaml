@@ -1,0 +1,153 @@
+server:
+  port: 8083
+
+spring:
+  config:
+    import: optional:file:.env[.properties]
+  application:
+    name: ai-processing-service
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ai_service_db
+    username: ai_user
+    password: ai_pass
+
+  flyway:
+    enabled: true
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY}
+      base-url: https://api.groq.com/openai
+      chat:
+        options:
+          model: llama-3.3-70b-versatile
+          temperature: 0.3
+          max-tokens: 2000
+      embedding:
+        enabled: false
+
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        enabled: false
+      embedding:
+        options:
+          model: nomic-embed-text
+
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        dimensions: 768
+        table-name: file_version_embeddings
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+        group-id: ai-processing-group
+        auto-offset-reset: earliest
+        key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+        value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+        properties:
+          spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+          spring.json.trusted.packages: "*"
+          spring.json.value.default.type: com.aiprocessingservice.dtos.FileUploadedEventDTO
+          max.poll.interval.ms: 1800000
+          max.poll.records: 1
+    listener:
+      concurrency: 3
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:9090/realms/file-management
+          jwk-set-uri: http://localhost:9090/realms/file-management/protocol/openid-connect/certs
+      client:
+        registration:
+          ai-client-config:
+            client-id: ai-service-client
+            client-secret: ${AI_SERVICE_CLIENT_SECRET}
+            authorization-grant-type: client_credentials
+            scope: openid
+        provider:
+          ai-client-config:
+            token-uri: http://localhost:9090/realms/file-management/protocol/openid-connect/token
+
+# FileService configuration
+fileservice:
+  base-url: http://localhost:8081
+
+# UserDetailService configuration
+userservice:
+  base-url: http://localhost:8082
+
+# AI Processing retry configuration
+ai-processing:
+  retry:
+    max-attempts: 3
+    initial-delay-ms: 1000
+    max-delay-ms: 10000
+    multiplier: 2.0
+
+ai-governance:
+  avg-1k-tokens-cost: ${AI_AVG_1K_TOKENS_COST:0.002}
+  total-budget-tokens: ${AI_TOTAL_BUDGET_TOKENS:2000000}
+  default-user-budget-tokens: ${AI_DEFAULT_USER_BUDGET_TOKENS:200000}
+  default-team-budget-tokens: ${AI_DEFAULT_TEAM_BUDGET_TOKENS:1000000}
+  fallback-team-name: Unassigned
+  user-budgets: {}
+  team-budgets: {}
+  team-by-user: {}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    url: /v3/api-docs
+
+logging:
+  level:
+    com.aiprocessingservice: DEBUG
+    org.springframework.ai: DEBUG
+    org.springframework.kafka: INFO
+
+langfuse:
+  public-key: ${LANGFUSE_PUBLIC_KEY}
+  secret-key: ${LANGFUSE_SECRET_KEY}
+  base-url: http://localhost:3000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+      base-path: /api/monitoring/actuator
+  endpoint:
+    health:
+      show-details: always
+  info:
+    env:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  tracing:
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: "http://localhost:4318/v1/traces"
+
+info:
+  app:
+    version: 1.0.0

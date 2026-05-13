@@ -1,0 +1,33 @@
+{
+  "name": "file-portal-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@uppy/core": "^5.2.0",
+    "@uppy/dashboard": "^5.1.0",
+    "@uppy/react": "^5.1.1",
+    "@uppy/tus": "^5.1.0",
+    "bootstrap": "^5.3.3",
+    "lucide-react": "^1.14.0",
+    "mammoth": "^1.12.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router": "^7.10.1",
+    "react-router-dom": "^7.10.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.59.1",
+    "@types/node": "^25.0.2",
+    "@types/react": "^18.3.11",
+    "@types/react-dom": "^18.3.2",
+    "@vitejs/plugin-react": "^5.1.2",
+    "typescript": "^5.3.3",
+    "vite": "^5.0.10"
+  }
+}

@@ -1,0 +1,13 @@
+.idea/
+*.xml
+*.log
+.env
+**/.env
+
+# macOS system files
+.DS_Store
+**/.DS_Store
+
+# Playwright artifacts
+playwright-report/
+test-results/

@@ -1,0 +1,101 @@
+spring:
+  config:
+    import: optional:file:.env[.properties]
+  application:
+    name: FileService
+  mvc:
+    problemdetails:
+      enabled: true
+  docker:
+    compose:
+      enabled: false
+  datasource:
+    url: jdbc:postgresql://localhost:5432/file_service_db
+    username: file_user
+    password: ${FILE_SERVICE_DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+  flyway:
+    baseline-on-migrate: true
+    baseline-version: 0
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:9090/realms/file-management
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+
+server:
+  port: 8081
+
+tus:
+  supported-version: 1.0.0
+  supported-versions: 1.0.0
+  extensions: creation,termination,expiration,checksum,metadata
+  max-size: 10737411824
+  storage-base-dir: ./tusuploaderservice/uploads
+  upload-ttl-days: 7
+  cleanup-interval-minutes: 30
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    url: /v3/api-docs
+
+minio:
+  url: http://localhost:9000
+  access-key: ${MINIO_ACCESS_KEY}
+  secret-key: ${MINIO_SECRET_KEY}
+  bucket: tus-uploads
+
+keycloak:
+  client-id: file-service
+  client-secret: ${FILE_SERVICE_KEYCLOAK_CLIENT_SECRET}
+  token-uri: http://localhost:9090/realms/file-management/protocol/openid-connect/token
+
+userdetail:
+  service:
+    url: http://localhost:8082
+
+aiprocessing:
+  service:
+    url: http://localhost:8083
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+      base-path: /api/files/actuator
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  info:
+    env:
+      enabled: true
+  tracing:
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: http://localhost:4318/v1/traces
+
+info:
+  app:
+    version: 1.0.0
